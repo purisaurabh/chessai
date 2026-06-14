@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"math/rand"
 	"time"
 
 	"github.com/chessai/backend/internal/domain"
@@ -117,6 +118,7 @@ func (s *GameService) SubmitMove(ctx context.Context, gameID uuid.UUID, uci stri
 // applies it. The caller is responsible for any "is it the engine's turn"
 // checks; this is only invoked internally when it is.
 func (s *GameService) playEngineMove(ctx context.Context, g *domain.Game) (*chesslogic.MoveOutcome, error) {
+	start := time.Now()
 	limits := g.Difficulty.Limits()
 	res, err := s.engine.BestMove(ctx, engine.SearchRequest{
 		FEN:        g.FEN,
@@ -128,6 +130,11 @@ func (s *GameService) playEngineMove(ctx context.Context, g *domain.Game) (*ches
 		return nil, domain.ErrEngineUnavailable.WithCause(err)
 	}
 
+	// Make the AI feel like it is deliberating: if the engine answered faster
+	// than the difficulty's minimum think time (plus a little jitter), wait out
+	// the remainder before responding.
+	s.simulateThinking(ctx, g.Difficulty, time.Since(start))
+
 	outcome, err := chesslogic.ApplyUCI(g.PGN, res.BestMove)
 	if err != nil {
 		// Engine produced a move our validator rejected: treat as internal.
@@ -138,6 +145,23 @@ func (s *GameService) playEngineMove(ctx context.Context, g *domain.Game) (*ches
 		return nil, err
 	}
 	return outcome, nil
+}
+
+// simulateThinking sleeps for any time remaining between the actual engine
+// search duration and a human-like minimum (plus 0-500ms jitter). It is
+// context-aware so a cancelled request returns promptly.
+func (s *GameService) simulateThinking(ctx context.Context, d domain.Difficulty, elapsed time.Duration) {
+	target := d.MinThinkTime() + time.Duration(rand.Intn(500))*time.Millisecond
+	remaining := target - elapsed
+	if remaining <= 0 {
+		return
+	}
+	timer := time.NewTimer(remaining)
+	defer timer.Stop()
+	select {
+	case <-timer.C:
+	case <-ctx.Done():
+	}
 }
 
 // persistMove updates the in-memory game from an outcome, records the move and

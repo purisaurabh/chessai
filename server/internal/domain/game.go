@@ -73,6 +73,25 @@ func (d Difficulty) Limits() EngineLimits {
 	}
 }
 
+// MinThinkTime is the minimum wall-clock time the AI reply should take, so the
+// opponent feels like it is genuinely thinking rather than replying instantly.
+// Harder levels deliberate a little longer. The service adds small random
+// jitter on top of this.
+func (d Difficulty) MinThinkTime() time.Duration {
+	switch d {
+	case DifficultyBeginner:
+		return 700 * time.Millisecond
+	case DifficultyIntermediate:
+		return 900 * time.Millisecond
+	case DifficultyAdvanced:
+		return 1100 * time.Millisecond
+	case DifficultyExpert:
+		return 1300 * time.Millisecond
+	default:
+		return 900 * time.Millisecond
+	}
+}
+
 // Valid reports whether the difficulty is a known value.
 func (d Difficulty) Valid() bool {
 	switch d {

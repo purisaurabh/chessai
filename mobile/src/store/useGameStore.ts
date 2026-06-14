@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { applyMoveLocal } from '@/features/game/lib/chessEngine';
 import { ApiError } from '@/services/api/client';
 import { gameApi } from '@/services/api/gameApi';
 import { Color, Difficulty, GameView, Hint, Move } from '@/services/api/types';
@@ -73,12 +74,51 @@ export const useGameStore = create<GameState>((set, get) => ({
   submitMove: async (uci) => {
     const current = get().view;
     if (!current) return;
+
+    // Optimistically render the human's own move immediately so the board feels
+    // instant while the server validates and the AI "thinks". The authoritative
+    // server response replaces this provisional state below.
+    try {
+      const local = applyMoveLocal(current.game.fen, uci);
+      const provisionalMove: Move = {
+        id: `optimistic-${Date.now()}`,
+        gameId: current.game.id,
+        ply: current.game.moveCount + 1,
+        color: current.game.turnColor,
+        uci,
+        san: local.san,
+        fenAfter: local.fen,
+        isCapture: local.isCapture,
+        isCheck: local.isCheck,
+        isByEngine: false,
+        createdAt: new Date().toISOString(),
+      };
+      set({
+        view: {
+          ...current,
+          game: {
+            ...current.game,
+            fen: local.fen,
+            turnColor: local.turn,
+            moveCount: current.game.moveCount + 1,
+            inCheck: local.isCheck,
+          },
+          moves: [...current.moves, provisionalMove],
+          legalMoves: [],
+        },
+        lastMove: { from: uci.slice(0, 2), to: uci.slice(2, 4) },
+      });
+    } catch {
+      // If the local apply fails for any reason, fall back to a plain request.
+    }
+
     set({ thinking: true, error: null, hint: null });
     try {
       const view = await gameApi.move(current.game.id, uci);
       set({ view, lastMove: lastMoveFromMoves(view.moves) });
     } catch (err) {
-      set({ error: messageFromError(err) });
+      // Revert the optimistic update so the board reflects reality.
+      set({ view: current, lastMove: lastMoveFromMoves(current.moves), error: messageFromError(err) });
       throw err;
     } finally {
       set({ thinking: false });

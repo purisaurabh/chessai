@@ -54,6 +54,37 @@ export function toUci(from: Square, to: Square, promotion?: string): string {
   return `${from}${to}${promotion ?? ''}`;
 }
 
+export interface LocalMoveResult {
+  fen: string;
+  san: string;
+  isCapture: boolean;
+  isCheck: boolean;
+  isPromotion: boolean;
+  turn: Color;
+}
+
+/**
+ * Applies a move locally for optimistic UI updates so the human's own move
+ * renders instantly while the server (and AI) respond. The server remains
+ * authoritative and its response replaces this provisional state.
+ */
+export function applyMoveLocal(fen: string, uci: string): LocalMoveResult {
+  const chess = new Chess(fen);
+  const from = uci.slice(0, 2) as Square;
+  const to = uci.slice(2, 4) as Square;
+  const promotion = uci.length > 4 ? uci.slice(4) : undefined;
+
+  const move = chess.move({ from, to, promotion });
+  return {
+    fen: chess.fen(),
+    san: move.san,
+    isCapture: Boolean(move.captured),
+    isCheck: chess.isCheck(),
+    isPromotion: Boolean(move.promotion),
+    turn: chess.turn() === 'w' ? 'white' : 'black',
+  };
+}
+
 export function turnFromFen(fen: string): Color {
   const parts = fen.split(' ');
   return parts[1] === 'b' ? 'black' : 'white';
