@@ -1,0 +1,52 @@
+# Docker Compose for local development.
+# Brings up PostgreSQL and the Go backend (with Stockfish bundled in the image).
+#
+#   docker compose up --build
+#
+# The API will be available at http://localhost:8080
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: chessai-db
+    environment:
+      POSTGRES_USER: chess
+      POSTGRES_PASSWORD: chess
+      POSTGRES_DB: chess
+    ports:
+      - "5432:5432"
+    volumes:
+      - chessai_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chess -d chess"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: chessai-api
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_ENV: development
+      HTTP_PORT: "8080"
+      HTTP_ALLOWED_ORIGINS: "*"
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_USER: chess
+      DB_PASSWORD: chess
+      DB_NAME: chess
+      DB_SSLMODE: disable
+      JWT_SECRET: dev-secret-change-me
+      STOCKFISH_PATH: /usr/games/stockfish
+      STOCKFISH_POOL_SIZE: "2"
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+volumes:
+  chessai_pgdata:

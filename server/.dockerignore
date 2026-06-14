@@ -1,0 +1,7 @@
+.git
+*.md
+.env
+.env.*
+!.env.example
+bin/
+tmp/

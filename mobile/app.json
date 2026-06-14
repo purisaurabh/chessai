@@ -1,0 +1,36 @@
+{
+  "expo": {
+    "name": "ChessAI",
+    "slug": "chessai-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "chessai",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "splash": {
+      "backgroundColor": "#0F1115"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.chessai.mobile"
+    },
+    "android": {
+      "package": "com.chessai.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#0F1115"
+      }
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-av"
+    ],
+    "extra": {
+      "apiBaseUrl": "http://10.107.170.196:8080"
+    }
+  }
+}

@@ -1,0 +1,32 @@
+# Go
+server/bin/
+server/tmp/
+*.exe
+*.test
+*.out
+
+# Env
+.env
+.env.local
+*/.env
+!**/.env.example
+
+# Node / React Native
+mobile/node_modules/
+mobile/.expo/
+mobile/dist/
+mobile/web-build/
+npm-debug.*
+yarn-error.log
+
+# Native build artifacts
+mobile/android/app/build/
+mobile/android/.gradle/
+mobile/ios/Pods/
+mobile/ios/build/
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
+*.log
